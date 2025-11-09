@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title data-lang-key="appName">Nedjma Connect</title>
+<!-- Google Fonts: Tajawal -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<script src="lang.js"></script>
+<script>
+  // Safe translations fallback to avoid runtime errors when lang.js is malformed or missing keys
+  (function(){
+    function withDefault(obj){
+      try { return new Proxy(obj||{}, { get: (o,k) => (k in o) ? o[k] : String(k) }); }
+      catch(_) { return obj || {}; }
+    }
+    if (typeof window.translations === 'undefined' || !window.translations) {
+      if (typeof translations !== 'undefined') {
+        window.translations = translations;
+      } else {
+        window.translations = { ar: {}, en: {} };
+      }
+    }
+    const baseTranslations = window.translations;
+    baseTranslations.ar = withDefault(baseTranslations.ar||{});
+    baseTranslations.en = withDefault(baseTranslations.en||{});
+    window.translations = baseTranslations;
+    window.t = window.t || function(key){
+      try {
+        var lang = (window.currentLang === 'en') ? 'en' : 'ar';
+        var obj = (baseTranslations && baseTranslations[lang]) || {};
+        return (obj[key] != null) ? obj[key] : key;
+      } catch(_) { return key; }
+    };
+  })();
+</script>
+
+<style>
+  :root{
+    --primary:#0f766e; /* teal */
+    --accent:#ff6c00;  /* orange */
+    --bg:#f0f2f5;
+    --card: #ffffff;
+    --muted: #4b5563; /* improved contrast */
+    --border-color: #e5e7eb;
+    --text-primary: #1f2937;
+  }
+  body.dark{
+    --primary: #ff6c00;
+    --accent: #ff6c00;
+    --bg: #1e1e2d;
+    --card: #27293d;
+    --muted: #cbd5e1; /* improved contrast in dark */
+    --border-color: rgba(255, 255, 255, 0.1);
+    --text-primary: #f1f5f9;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;font-family: 'Tajawal', sans-serif; 
+    background-color: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing:antialiased; text-rendering: optimizeLegibility;
+    display:flex;flex-direction:column;min-height:100vh;
+    font-weight:500; /* slightly bolder for readability */
+  }
+
+  /* Improve readability of small text across the app */
+  [style*="font-size:12px"],
+  [style*="font-size: 12px"]{ font-size:13px !important; font-weight:600 !important; letter-spacing:.1px; }
+  [style*="font-size:13px"],
+  [style*="font-size: 13px"]{ font-weight:600; letter-spacing:.1px; }
+  /* Subtle shadow for key headings */
+  h3,h4{ letter-spacing:.2px; }
+  
+  /* --- Splash Screen Styles --- */
+  .splash{
+    position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, #27293d, #1e1e2d); color:white; z-index:60;
+    transition:opacity .4s ease-out, visibility .4s;
+  }
+  .splash.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+  .splash-content {
+    text-align: center;
+    animation: fadeInFromBottom 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+  @keyframes fadeInFromBottom {
+    from { opacity: 0; transform: translateY(25px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .progress-bar-container {
+    width: 140px; height: 5px; background-color: rgba(255, 255, 255, 0.15);
+    border-radius: 5px; margin: 28px auto 0; overflow: hidden;
+  }
+  .progress-bar-line {
+    width: 100%; height: 100%; background-color: var(--accent);
+    border-radius: 5px;
+    animation: indeterminate-progress 1.5s infinite cubic-bezier(0.65, 0.815, 0.735, 0.395);
+  }
+  @keyframes indeterminate-progress {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  /* Decorative floating blobs on splash */
+  .splash-blobs{position:absolute; inset:0; overflow:hidden; pointer-events:none}
+  .blob{position:absolute; filter:blur(36px); opacity:.45; mix-blend-mode:screen; animation: float 9s ease-in-out infinite; border-radius:50%;}
+  .blob.b1{width:360px;height:360px;background:radial-gradient(circle at 30% 30%, rgba(99,102,241,0.95), rgba(99,102,241,0.28)); left:-80px; top:-60px; animation-duration:11s}
+  .blob.b2{width:300px;height:300px;background:radial-gradient(circle at 70% 70%, rgba(16,185,129,0.85), rgba(16,185,129,0.22)); right:-120px; bottom:-80px; animation-duration:13s}
+  @keyframes float{0%{transform:translateY(0) translateX(0)}50%{transform:translateY(-18px) translateX(10px)}100%{transform:translateY(0) translateX(0)}}
+
+  /* Splash card (glass) */
+  .splash-card{width: min(560px, 94%); background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border-radius:16px; padding:20px; box-shadow:0 12px 40px rgba(2,6,23,0.6); border: 1px solid rgba(255,255,255,0.06); backdrop-filter: blur(8px); display:inline-block}
+  .splash-card .logo{width:88px;height:88px;border-radius:18px;margin:0 auto 12px; box-shadow:0 6px 22px rgba(2,6,23,0.45)}
+  .splash-card h1{margin:0;font-size:22px;font-weight:800; letter-spacing:.6px}
+  .splash-card p{margin:8px 0 0; opacity:.9; font-size:14px}
+  .splash-cta{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
+  .progress-circle{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.03)}
+  /* --- End Splash Screen Styles --- */
+
+  /* --- Responsive App Layout --- */
+  .app-layout {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    visibility: hidden; /* Hidden until splash is done */
+  }
+
+  .app{
+    display:flex;
+    flex-direction:column;
+    flex:1; 
+    visibility: hidden; /* Hidden until splash is done */
+    padding-bottom: 70px; /* Space for mobile bottom nav */
+  }
+
+  /* Fading effect at the bottom of the content area on mobile */
+  .content-fade {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 100px; /* Adjust height of the fade */
+    background: linear-gradient(to top, var(--bg) 20%, transparent);
+    pointer-events: none; /* Allows clicks to pass through */
+    z-index: 50; /* Above content, below nav bar */
+    transition: background 0.3s ease;
+  }
+
+  header.app-header{
+    display:flex; align-items:center; justify-content:space-between; padding:12px 16px; position:sticky; top:0; z-index:40;
+    background:rgba(255,255,255,.7); backdrop-filter: blur(6px); border-bottom:1px solid rgba(2,6,23,.04)
+  }
+  body.dark header.app-header{background:rgba(255,255,255,.02);border-bottom:1px solid rgba(255,255,255,.04)}
+  .logo{width:42px;height:42px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:white;font-weight:900; overflow: hidden;}
+  /* Header layout helpers to keep visual order stable when switching dir (rtl/ltr). */
+  header.app-header .brand{display:flex;gap:10px;align-items:center}
+  header.app-header .header-controls{display:flex;gap:8px;align-items:center}
+  /* Explicit ordering: keep source order consistent across directions */
+  html[dir="ltr"] header.app-header .brand{order:0}
+  html[dir="ltr"] header.app-header .header-controls{order:1}
+  html[dir="rtl"] header.app-header .brand{order:0}
+  html[dir="rtl"] header.app-header .header-controls{order:1}
+  .logo img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
+
+  /* --- Hero & KPI Styles --- */
+  .welcome-card {    
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    padding: 16px;
+    z-index: 1;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: background-image 0.4s ease; /* Transition for theme change */
+  }
+  .welcome-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Dynamic gradient based on theme's accent color */
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 85%, black));
+    z-index: -1;
+    transition: background 0.4s ease; /* Smooth transition for the gradient */
+  }
+  .kpis{display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top: 14px;}
+  .kpi{background:rgba(255,255,255,0.09);padding:10px;border-radius:10px;text-align:center}
+
+  .card.date-card {
+    color: white;
+    /* Dynamic gradient based on theme's primary color */
+    background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 85%, black));
+    transition: background 0.4s ease; /* Smooth transition for theme change */
+  }
+  body.dark .card.date-card {
+    /* Dark mode */
+    background: linear-gradient(135deg, #4f46e5, #3730a3);
+  }
+  .date-card .icon {
+    background: rgba(255,255,255,0.15) !important;
+  }
+
+  .grid-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+  /* Center content on wider screens */
+  .view-container { max-width: 1200px; margin: 0 auto; width: 100%; }
+  
+  .card{
+    /* تعديل: تغيير اتجاه البطاقة لتكون عمودية مثل index.html */
+    background:var(--card); border-radius:16px; padding:16px; display:flex; flex-direction:column;
+    align-items:center; text-align:center; gap:8px; box-shadow:0 4px 20px rgba(2,6,23,.04);
+    border: 1px solid var(--border-color); cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(2,6,23,.07);
+  }
+  .card .icon{
+    width:60px; height:60px; border-radius:16px; display:flex; align-items:center;
+    justify-content:center; color:white; font-size:24px; margin-bottom: 4px;
+  }
+  body.dark .card.colored-bg {
+    background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+    color: var(--text-primary);
+  }
+
+  .btn{background:var(--accent);color:white;padding:6px 10px;border-radius:8px;font-weight:700; border:none; cursor:pointer; font-size: 13px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px;}
+  .btn.icon-btn { width: 40px; height: 40px; border-radius: 50%; padding: 0; font-size: 18px; flex-shrink: 0; }
+  .btn.ghost{background:transparent;border:1px solid var(--border-color);color:var(--text-primary)}
+
+  /* --- Navigation Styles (Mobile First) --- */
+  .main-nav {
+    position: fixed;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 30px);
+    max-width: 450px;
+    height: 60px;
+    background-color: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 30px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 100;
+    box-sizing: border-box;
+    border: 1px solid var(--border-color);
+    transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  body.dark .main-nav {
+    background: rgba(40, 40, 60, 0.65);
+  }
+  .nav-indicator {
+    position: absolute;
+    background-color: var(--accent);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(255, 108, 0, 0.4);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.3s ease;
+    z-index: -1;
+    border: none;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--muted); text-decoration: none;
+    position: relative; height: 100%; z-index: 2;
+    min-width: 70px; flex-grow: 1; transition: color 0.3s ease;
+  }
+  .nav-brand { display: none; } /* Hide brand logo in nav on mobile */
+  .nav-item span { display: none; } /* Hide text on mobile */
+  .nav-item.active i {
+    color: white;
+    transform: scale(1.1);
+  }
+  .nav-item:not(.active):hover { color: var(--accent); }
+  .nav-item i { font-size: 20px; transition: transform 0.3s ease, color 0.3s ease; }
+
+  .view-container { animation: fadeIn .4s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+  /* Add spacing between stacked cards */
+  .view-container > .card { margin-bottom: 12px; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- Full Width Card --- */
+  .full-width-card {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left; /* LTR default */
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  html[dir="rtl"] .full-width-card {
+    text-align: right;
+  }
+  .full-width-card .icon {
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+  .full-width-card:hover {
+    transform: translateY(-4px);
+  }
+  .full-width-card-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* --- Desktop & Tablet Styles --- */
+  @media (min-width: 768px) {
+    .app-layout {
+      flex-direction: row;
+    }
+    .app {
+      padding-bottom: 0; /* Remove bottom padding on desktop */
+      flex-grow: 1;
+    }
+    html[dir="ltr"] .app { margin-left: 240px; }
+    html[dir="rtl"] .app { margin-right: 240px; }
+
+    .content-fade { display: none; }
+    header.app-header { display: flex; }
+
+    .main-nav {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: auto; /* Reset mobile positioning */
+      right: auto;
+      transform: translateX(0);
+      width: 240px;
+      height: 100%;
+      max-width: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      border-radius: 0;
+      padding: 12px;
+      gap: 8px;
+      background-color: var(--card);
+      border-right: 1px solid var(--border-color);
+      box-shadow: none;
+    }
+    html[dir="ltr"] .main-nav { left: 0; border-right: 1px solid var(--border-color); border-left: none; }
+    html[dir="rtl"] .main-nav { right: 0; border-left: 1px solid var(--border-color); border-right: none; }
+    body.dark .main-nav { background: var(--bg); }
+
+    .nav-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0 20px;
+      margin-bottom: 8px;
+    }
+    /* Professional badge under the logo */
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.55));
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(2,6,23,.06);
+      backdrop-filter: blur(6px);
+    }
+    body.dark .brand-badge {
+      background: rgba(255,255,255,0.06);
+      box-shadow: 0 6px 16px rgba(2,6,23,.35);
+    }
+    .brand-badge i { color: var(--accent); font-size: 12px; }
+
+    .nav-item {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 16px;
+      height: auto;
+      min-width: auto;
+      flex-grow: 0;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    .nav-item span { display: inline; font-weight: 700; }
+    .nav-item i { font-size: 18px; width: 20px; text-align: center; }
+    .nav-item.active i { color: white; transform: none; }
+    .nav-item.active {
+      color: white;
+    }
+
+    .nav-indicator {
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    /* Desktop/tablet tweaks */
+    .grid-cards { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .kpis { grid-template-columns: repeat(3, 1fr); }
+    .card .icon { width:64px; height:64px; font-size:26px; }
+    .card { padding:18px; }
+    .full-width-card { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1024px) {
+    .sidebar-footer {
+        display: block;
+        margin-top: auto;
+        padding: 16px 12px;
+        text-align: center;
+        font-size: 12px;
+        color: var(--muted);
+        border-top: 1px solid var(--border-color);
+    }
+
+    /* Wide desktop layout */
+    .grid-cards { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .kpis { grid-template-columns: repeat(4, 1fr); }
+    .welcome-card { padding: 20px; }
+  }
+
+  /* --- Modal Styles --- */
+  .modal-container {
+    position: fixed; inset: 0; z-index: 110;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    visibility: hidden; opacity: 0;
+    transition: visibility 0s .3s, opacity .3s ease;
+  }
+  .modal-container.visible { visibility: visible; opacity: 1; transition: visibility 0s, opacity .3s ease; }
+  .modal-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+  }
+  .modal-content {
+    position: relative; z-index: 101;
+    background: var(--card);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    transform: translateY(20px);
+    transition: transform .3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    overflow: hidden; /* Prevent inner fields from overflowing edges */
+  }
+  .modal-container.visible .modal-content { transform: translateY(0); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+  .modal-header h3 { margin: 0; font-size: 18px; }
+  .modal-header .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--muted); padding: 0 8px; }
+  .modal-body { padding: 20px; text-align: center; }
+  .modal-body .icon { font-size: 48px; color: var(--accent); margin-bottom: 16px; }
+  .modal-body p { margin: 0 0 24px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+  .modal-footer { display: flex; gap: 10px; justify-content: center; padding: 0 20px 20px; }
+  .modal-footer .btn { flex: 1; padding: 10px; }
+
+  /* Ensure inputs inside modals fit nicely */
+  .modal-body input,
+  .modal-body textarea,
+  .modal-body select {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--card);
+    color: var(--text-primary);
+  }
+  .modal-body textarea { resize: vertical; }
+
+</style>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash" class="splash" role="dialog" aria-hidden="false">
+    <div class="splash-blobs" aria-hidden="true">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+    </div>
+    <div class="splash-content">
+      <div class="splash-card" role="region" aria-labelledby="splashTitle">
+        <div class="logo" style="background:transparent; width:88px; height:88px; border-radius:18px;">
+          <img src="images/logo.png" alt="Nedjma Connect Logo">
+        </div>
+        <h1 id="splashTitle" data-lang-key="appName">Nedjma Connect</h1>
+        <p data-lang-key="appSlogan">الاتصال الأمثل لإدارة مشاريعك</p>
+        <div style="margin-top:8px; font-size:12px; color:var(--muted);">By Labo Nedjma</div>
+        <div class="splash-cta">
+          <div class="progress-circle" aria-hidden="true"><i class="fas fa-spinner fa-pulse"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main application wrapper for layout -->
+  <div class="app-layout" id="appLayout">
+    
+    <!-- Main Content Area -->
+    <div class="app" id="app">
+
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo" style="width:40px; height:40px; background: transparent;">
+                  <img src="images/logo.png" alt="Nedjma Connect Logo">
+                </div>
+                <div>
+                <div style="font-weight:800" data-lang-key="appName">Nedjma Connect</div>
+                <div id="headerSubtitle" style="font-size:13px;color:var(--muted)" data-lang-key="home">الواجهة الرئيسية</div>
+                </div>
+            </div>
+            <div class="header-controls" style="display:flex;gap:8px;align-items:center;">
+                <button id="notificationsBtn" class="btn icon-btn ghost" title="الإشعارات">
+                    <i class="fas fa-bell"></i>
+                </button>
+                <button id="themeToggleHeader" class="btn icon-btn ghost" title="تبديل الوضع">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button id="userProfileBtn" class="btn icon-btn ghost" title="الحساب">
+                    <i class="fas fa-user-circle"></i>
+                </button>
+            </div>
+        </header>
+
+        <main id="mainContent">
+          <div class="view-container">
+              <!-- Combined Welcome Card -->
+              <section class="welcome-card" aria-label="لوحة التحكم" style="margin-bottom: 16px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                      <div>
+                          <h2 style="margin:0;font-weight:800; font-size: 20px;" data-lang-key="welcome">أهلاً بك</h2>
+                          <p style="margin:4px 0 0;opacity:.9; font-size: 13px;" data-lang-key="welcomeSubtitle">مشروع جديد قيد الإعداد</p>
+                      </div>
+                      <button class="btn icon-btn" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);" data-lang-key-title="updateData" title="تحديث البيانات">
+                          <i class="fas fa-sync-alt"></i>
+                      </button>
+                  </div>
+                  <div class="kpis" style="color: white;">
+                      <div class="kpi"><div style="font-size:18px;font-weight:800">0</div><div style="font-size:12px;opacity:.9" data-lang-key="totalProjects">إجمالي المشاريع</div></div>
+                      <div class="kpi"><div style="font-size:18px;font-weight:800">0</div><div style="font-size:12px;opacity:.9" data-lang-key="activeWorkers">العمال النشطين</div></div>
+                  </div>
+              </section>
+
+              <div class="grid-cards">
+                  <!-- Cards will be generated by JavaScript -->
+              </div>
+
+              <!-- البطاقة المستطيلة للميزات الإضافية -->
+              <div class="card full-width-card" style="margin-top: 14px;" data-action="navigate" data-view="more_features">
+                <div class="full-width-card-content">
+                    <div class="icon" style="background:var(--accent);">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div class="full-width-card-text">
+                        <div style="font-weight:900; font-size: 16px;" data-lang-key="moreFeatures">ميزات إضافية</div>
+                        <div style="color:var(--muted); font-size:13px; margin-top: 4px;" data-lang-key="moreFeatures_desc">أدوات تنظيمية متقدمة</div>
+                    </div>
+                </div>
+                <i class="fas fa-chevron-left" style="color: var(--muted);"></i>
+              </div>
+          </div>
+        </main>
+    </div>
+
+    <!-- Navigation (bottom bar on mobile, sidebar on desktop) -->
+    <nav class="main-nav" id="mainNav">
+        <div class="nav-indicator"></div>
+        <!-- Brand logo for sidebar view -->
+        <div class="nav-brand">
+            <div class="logo" style="width:48px;height:48px;border-radius:12px; background: transparent;">
+              <img src="images/logo.png" alt="Nedjma Connect Logo">
+            </div>
+            <div style="font-size: 12px; color: var(--muted); margin-top: 8px;">
+              <span class="brand-badge"><i class="fas fa-shield-alt"></i><span data-lang-key="sidebarTaglineManager">لوحة الإدارة</span></span>
+            </div>
+        </div>
+        <!-- Nav items -->
+        <div class="nav-item active" data-view="home">
+            <i class="fas fa-home"></i>
+            <span data-lang-key="home">الرئيسية</span>
+        </div>
+        <div class="nav-item" data-view="workers">
+            <i class="fas fa-users"></i>
+            <span data-lang-key="feature2">العمال</span>
+        </div>
+        <div class="nav-item" data-view="info">
+            <i class="fas fa-address-card"></i>
+            <span data-lang-key="about">حول</span>
+        </div>
+        <div class="nav-item" data-view="settings">
+            <i class="fas fa-sliders-h"></i>
+            <span data-lang-key="settings">الاعدادات</span>
+        </div>
+        <div class="sidebar-footer" style="display: none;">
+            <span data-lang-key="sidebarTaglineManager">لوحة الإدارة</span>
+        </div>
+    </nav>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal-container">
+        <div class="modal-backdrop" data-action="close-modal"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle" data-lang-key="confirmAction">تأكيد الإجراء</h3>
+                <button class="close-btn" data-action="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="icon"><i class="fas fa-language"></i></div>
+                <p id="confirmModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="confirmModalCancelBtn" class="btn ghost" data-action="close-modal" data-lang-key="cancel">إلغاء</button>
+                <button id="confirmModalConfirmBtn" class="btn" data-lang-key="confirm">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+  </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const splash = document.getElementById('splash');
+    const app = document.getElementById('app');
+    const appLayout = document.getElementById('appLayout');
+    const mainContent = document.getElementById('mainContent');
+    const headerSubtitle = document.querySelector('#app-header [data-lang-key="home"], #headerSubtitle');
+
+    // --- Theme Definitions ---
+    const themes = {
+      'default-light': { nameKey: 'themeDefaultLight', type: 'light', colors: {
+        '--primary': '#0f766e', '--accent': '#ff6c00', '--bg': '#f0f2f5', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'ocean-light': { nameKey: 'themeOceanLight', type: 'light', colors: {
+        '--primary': '#3b82f6', '--accent': '#0ea5e9', '--bg': '#e0f2fe', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'forest-light': { nameKey: 'themeForestLight', type: 'light', colors: {
+        '--primary': '#16a34a', '--accent': '#d97706', '--bg': '#f0fdf4', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'sunset-light': { nameKey: 'themeSunsetLight', type: 'light', colors: {
+        '--primary': '#f97316', '--accent': '#7c3aed', '--bg': '#fff7ed', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'neutral-light': { nameKey: 'themeNeutralLight', type: 'light', colors: {
+        '--primary': '#475569', '--accent': '#0f766e', '--bg': '#f1f5f9', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'rose-light': { nameKey: 'themeRoseLight', type: 'light', colors: {
+        '--primary': '#e11d48', '--accent': '#f43f5e', '--bg': '#fff1f2', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'indigo-light': { nameKey: 'themeIndigoLight', type: 'light', colors: {
+        '--primary': '#4f46e5', '--accent': '#6366f1', '--bg': '#eef2ff', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'mint-light': { nameKey: 'themeMintLight', type: 'light', colors: {
+        '--primary': '#10b981', '--accent': '#0ea5e9', '--bg': '#ecfdf5', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'sky-light': { nameKey: 'themeSkyLight', type: 'light', colors: {
+        '--primary': '#0ea5e9', '--accent': '#3b82f6', '--bg': '#f0f9ff', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      'lavender-light': { nameKey: 'themeLavenderLight', type: 'light', colors: {
+        '--primary': '#8b5cf6', '--accent': '#ec4899', '--bg': '#f5f3ff', '--card': '#ffffff',
+        '--muted': '#6b7280', '--border-color': '#e5e7eb', '--text-primary': '#1f2937'
+      }},
+      // --- Dark Themes ---
+      'default-dark': { nameKey: 'themeDefaultDark', type: 'dark', colors: {
+        '--primary': '#ff6c00', '--accent': '#ff6c00', '--bg': '#1e1e2d', '--card': '#27293d',
+        '--muted': '#adb5bd', '--border-color': 'rgba(255, 255, 255, 0.1)', '--text-primary': '#f1f5f9'
+      }},
+    };
+
+  let currentTheme = localStorage.getItem('app-theme') || 'default-light';
+  let currentLang = localStorage.getItem('app-lang') || 'ar';
+  const translate = (key) => {
+    if (typeof window.t === 'function') return window.t(key);
+    try {
+      const lang = currentLang || 'ar';
+      return (translations && translations[lang] && translations[lang][key]) || key;
+    } catch(_) {
+      return key;
+    }
+  };
+  const t = translate;
+  const MANAGER_WORKERS_KEY = 'managerWorkers';
+  const ABSENCE_LOG_PREFIX = 'workerAbsenceLog:';
+  const pad2 = (val) => val.toString().padStart(2, '0');
+  const parseDateString = (value) => {
+    if (!value) return null;
+    if (value instanceof Date) return value;
+    const tryDate = new Date(value);
+    if (!Number.isNaN(tryDate.getTime())) return tryDate;
+    const parts = value.toString().split(/[\/-]/).map(p => p.trim()).filter(Boolean);
+    if (parts.length === 3) {
+      const [a,b,c] = parts;
+      const maybe1 = new Date(`${c.length===2 ? '20'+c : c}-${pad2(b)}-${pad2(a)}`);
+      if (!Number.isNaN(maybe1.getTime())) return maybe1;
+      const maybe2 = new Date(`${c.length===2 ? '20'+c : c}-${pad2(a)}-${pad2(b)}`);
+      if (!Number.isNaN(maybe2.getTime())) return maybe2;
+    }
+    return null;
+  };
+  const loadAbsenceLog = (workerId) => {
+    if (!workerId) return [];
+    try { return JSON.parse(localStorage.getItem(ABSENCE_LOG_PREFIX + workerId) || '[]'); }
+    catch { return []; }
+  };
+  const saveAbsenceLog = (workerId, entries) => {
+    if (!workerId) return;
+    try { localStorage.setItem(ABSENCE_LOG_PREFIX + workerId, JSON.stringify(entries)); } catch(_){ }
+  };
+  const recordAbsenceEvent = (workerId, date = new Date()) => {
+    if (!workerId) return;
+    const log = loadAbsenceLog(workerId);
+    const parsed = date instanceof Date ? date : parseDateString(date) || new Date();
+    log.push({ date: parsed.toISOString() });
+    saveAbsenceLog(workerId, log);
+  };
+  const loadLegacyAttendance = (workerId) => {
+    if (!workerId) return [];
+    try { return JSON.parse(localStorage.getItem('workerAttendance:' + workerId) || '[]'); }
+    catch { return []; }
+  };
+  const isAbsenceStatus = (status = '') => {
+    const normalized = status.toString().toLowerCase();
+    return normalized === 'statusabsent' || normalized.includes('absent') || normalized.includes('غياب');
+  };
+  const getAbsenceEntries = (workerId) => {
+    if (!workerId) return [];
+    let entries = loadAbsenceLog(workerId);
+    if (!entries.length) {
+      const legacy = loadLegacyAttendance(workerId)
+        .filter(item => isAbsenceStatus(item.status))
+        .map(item => {
+          const parsed = parseDateString(item.date || item.day || item.timestamp || item.dateString);
+          return { date: (parsed || new Date()).toISOString() };
+        });
+      if (legacy.length) {
+        saveAbsenceLog(workerId, legacy);
+        return legacy;
+      }
+      return [];
+    }
+    return entries.map(entry => {
+      const parsed = parseDateString(entry.date || entry.timestamp || entry.day || entry.dateString);
+      return { date: (parsed || new Date()).toISOString() };
+    });
+  };
+  const loadAllWorkers = () => {
+    try { return JSON.parse(localStorage.getItem(MANAGER_WORKERS_KEY) || '[]'); }
+    catch { return []; }
+  };
+  const saveAllWorkers = (arr) => {
+    try { localStorage.setItem(MANAGER_WORKERS_KEY, JSON.stringify(arr)); } catch(_){ }
+  };
+    let currentView = 'home';
+
+    // --- Theme Management ---
+    function applyThemeSet(themeName) {
+      const theme = themes[themeName];
+      if (!theme) return;
+
+      document.body.classList.toggle('dark', theme.type === 'dark');
+      const root = document.documentElement;
+      Object.entries(theme.colors).forEach(([key, value]) => {
+        root.style.setProperty(key, value);
+      });
+      // Update header toggle icon
+      const themeToggleIcon = document.querySelector('#themeToggleHeader i');
+      if (themeToggleIcon) {
+          themeToggleIcon.className = `fas ${theme.type === 'dark' ? 'fa-sun' : 'fa-moon'}`;
+      }
+      localStorage.setItem('app-theme', themeName);
+      currentTheme = themeName; // Update currentTheme variable
+    }
+
+  function toggleTheme() {
+        const currentThemeInfo = themes[currentTheme];
+        // This logic assumes you have a 'default-dark' theme defined.
+        // If not, it will switch back to 'default-light'.
+        const newThemeName = (currentThemeInfo.type === 'light') ? 'default-dark' : 'default-light';
+        // Check if the target theme exists, otherwise fallback to default-light
+        applyThemeSet(themes[newThemeName] ? newThemeName : 'default-light');
+    }
+
+    // --- Language and Theme Management ---
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('app-lang', lang);
+      const isRTL = lang === 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+
+      document.querySelectorAll('[data-lang-key]').forEach(el => {
+        const key = el.getAttribute('data-lang-key');
+        if (translations[lang] && translations[lang][key]) {
+          el.textContent = translations[lang][key];
+        }
+      });
+
+      document.querySelectorAll('[data-lang-key-title]').forEach(el => {
+        const key = el.getAttribute('data-lang-key-title');
+        if (translations[lang] && translations[lang][key]) {
+          el.title = translations[lang][key];
+        }
+      });
+      
+      // Update dynamic elements like date
+      updateDate();
+      renderView(currentView);
+    }
+
+    // --- Modal Logic ---
+    let onConfirmCallback = null;
+    function openConfirmModal(message, onConfirm) {
+        const modal = document.getElementById('confirmModal');
+        if (!modal) return;
+        document.getElementById('confirmModalMessage').textContent = message;
+        onConfirmCallback = onConfirm;
+        modal.classList.add('visible');
+    }
+
+    function closeConfirmModal() {
+        const modal = document.getElementById('confirmModal');
+        if (modal) modal.classList.remove('visible');
+        onConfirmCallback = null;
+    }
+
+    document.getElementById('confirmModal')?.addEventListener('click', (e) => {
+        if (e.target.dataset.action === 'close-modal') {
+            closeConfirmModal();
+        } else if (e.target.id === 'confirmModalConfirmBtn' && typeof onConfirmCallback === 'function') {
+            onConfirmCallback();
+            closeConfirmModal();
+        }
+    });
+    
+    // --- Navigation Indicator Logic ---
+    function moveIndicator(target) {
+        const navIndicator = document.querySelector('.nav-indicator');
+        if (!target || !navIndicator) {
+            if(navIndicator) navIndicator.style.width = '0px';
+            return;
+        };
+        const itemRect = target.getBoundingClientRect();
+        const navRect = target.parentElement.getBoundingClientRect();
+
+        const indicatorWidth = 48;
+        const indicatorHeight = 40; // For mobile
+
+        if (window.innerWidth < 768) {
+            // Mobile bottom bar
+            navIndicator.style.width = `${indicatorWidth}px`;
+            navIndicator.style.height = `${indicatorHeight}px`;
+            navIndicator.style.left = `${itemRect.left - navRect.left + (itemRect.width - indicatorWidth) / 2}px`;
+            navIndicator.style.top = `${(navRect.height - indicatorHeight) / 2}px`;
+        } else {
+            // Desktop sidebar
+            navIndicator.style.width = `${itemRect.width}px`;
+            navIndicator.style.height = `${itemRect.height}px`;
+            navIndicator.style.left = `${itemRect.left - navRect.left}px`;
+            navIndicator.style.top = `${itemRect.top - navRect.top}px`;
+        }
+    }
+
+    window.addEventListener('resize', () => {
+        const currentSelected = document.querySelector('.nav-item.active');
+        setTimeout(() => { if (currentSelected) moveIndicator(currentSelected); }, 50);
+    });
+
+    // --- Initial Load & Splash Screen ---
+    applyThemeSet(currentTheme); // Apply theme on initial load
+
+    // simulated loading progress (no enter/skip buttons — only loading)
+    let splashProgress = 0;
+
+    function finishSplash() {
+      if (!splash || splash.classList.contains('hidden')) return;
+      splash.classList.add('hidden');
+      app.style.visibility = 'visible';
+      appLayout.style.visibility = 'visible';
+      // ensure the home view is ready
+      renderView('home');
+    }
+
+    const splashInterval = setInterval(() => {
+      splashProgress += Math.floor(Math.random() * 18) + 7;
+      if (splashProgress >= 100) {
+        clearInterval(splashInterval);
+        setTimeout(finishSplash, 220);
+      }
+    }, 200);
+
+    // Prepare UI while splash is visible
+    setLanguage(currentLang);
+    renderView('home'); // Render initial view
+    moveIndicator(document.querySelector('.nav-item.active'));
+
+    document.getElementById('mainNav').addEventListener('click', (e) => {
+      const navItem = e.target.closest('.nav-item');
+      if (!navItem) return;
+      
+      const viewName = navItem.dataset.view;
+      if (viewName) {
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        navItem.classList.add('active');
+        renderView(viewName);
+        moveIndicator(navItem);
+      }
+    });
+
+    app.addEventListener('click', (e) => {
+      const navButton = e.target.closest('[data-action="navigate"]');
+      if (navButton) {
+        renderView(navButton.dataset.view);
+        // Also update nav active state if needed
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.toggle('active', item.dataset.view === navButton.dataset.view);
+            if(item.classList.contains('active')) moveIndicator(item);
+        });
+      }
+
+      // Settings view actions
+      const langButton = e.target.closest('[data-lang]');
+      if (langButton) {
+        const langToSet = langButton.dataset.lang;
+        const langName = langToSet === 'ar' ? 'العربية' : 'English'; // Keep this for display
+        const messageTemplate = translations[currentLang].confirmLangChange || "Are you sure you want to change the language to {langName}?";
+        openConfirmModal(messageTemplate.replace('{langName}', langName), () => {
+            setLanguage(langToSet);
+        });
+      }
+
+      const themeCard = e.target.closest('.theme-card');
+      if (themeCard) {
+        applyThemeSet(themeCard.dataset.theme);
+        renderView('settings'); // Re-render settings to show active theme
+      }
+
+      const themeToggleBtn = e.target.closest('#themeToggleHeader');
+      if (themeToggleBtn) {
+        toggleTheme();
+      }
+
+    });
+
+    // --- Dynamic Content Update ---
+    function updateDate() {
+      const dateElement = document.getElementById('currentDateText');
+      const locale = currentLang === 'ar' ? 'ar-DZ' : 'en-US';
+      if(dateElement) dateElement.textContent = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // --- View Templates ---
+
+  function getHomeView() {
+      return `
+        <!-- Combined Welcome Card -->
+        <section class="welcome-card" aria-label="لوحة التحكم" style="margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <div>
+                  <h2 style="margin:0;font-weight:800; font-size: 20px;" data-lang-key="welcome">${translations[currentLang].welcome}</h2>
+                  <p style="margin:4px 0 0;opacity:.9; font-size: 13px;" data-lang-key="welcomeSubtitle">${translations[currentLang].welcomeSubtitle}</p>
+              </div>
+              <button class="btn icon-btn" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);" title="${translations[currentLang].updateData}">
+                  <i class="fas fa-sync-alt"></i>
+              </button>
+          </div>
+          <div class="kpis" style="color: white;">
+                <div class="kpi" style="background: rgba(255,255,255,0.09);"><div id="totalWorkersCount" style="font-size:18px;font-weight:800">0</div><div style="font-size:12px;opacity:.9" data-lang-key="totalWorkers">${translations[currentLang].totalWorkers}</div></div>
+                <div class="kpi" style="background: rgba(255,255,255,0.09);"><div id="activeWorkersCount" style="font-size:18px;font-weight:800">0</div><div style="font-size:12px;opacity:.9" data-lang-key="activeWorkers">${translations[currentLang].activeWorkers}</div></div>
+        </div>
+      </section>
+
+      <div class="card date-card" style="flex-direction: row; justify-content: space-between; align-items: center; text-align: ${currentLang === 'ar' ? 'right' : 'left'}; margin-bottom: 16px; padding: 16px;">
+        <div style="display:flex; align-items:center; gap: 12px;">
+            <div class="icon" style="width:48px; height:48px; font-size: 20px; margin-bottom: 0;"><i class="fas fa-calendar-day"></i></div>
+            <div>
+                <div id="currentDateText" style="font-weight: 800; font-size: 16px;"></div>
+                <div style="font-size: 13px; opacity: 0.8;" data-lang-key="today">${translations[currentLang].today}</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button class="btn icon-btn" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.2);" title="مساعد الذكاء الاصطناعي">
+                <i class="fas fa-robot"></i>
+            </button>
+            <button class="btn icon-btn" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.2);" title="${translations[currentLang].updateData}">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+      </div>
+
+      <div class="grid-cards">
+          <div class="card colored-bg" data-action="navigate" data-view="requests_inbox">
+              <div class="icon" style="background:linear-gradient(135deg,#06b6d4,#0284c7)">
+                <img src="images/inbox.svg" alt="inbox" style="width:28px;height:28px;" />
+              </div>
+              <div>
+                <div style="font-weight:900; font-size: 15px;" data-lang-key="feature1">${translations[currentLang].feature1}</div>
+                <div style="font-size:12px; margin-top: 2px; opacity: 0.7;" data-lang-key="feature1_desc">${translations[currentLang].feature1_desc}</div>
+              </div>
+          </div>
+          <div class="card colored-bg" data-action="navigate" data-view="workers">
+              <div class="icon" style="background:linear-gradient(135deg,#f97316,#f59e0b)">
+                <img src="images/worker.svg" alt="workers" style="width:28px;height:28px;" />
+              </div>
+              <div>
+                <div style="font-weight:900; font-size: 15px;" data-lang-key="feature2">${translations[currentLang].feature2}</div>
+                <div style="font-size:12px; margin-top: 2px; opacity: 0.7;" data-lang-key="feature2_desc">${translations[currentLang].feature2_desc}</div>
+              </div>
+          </div>
+          ${createHomeCard('feature3', 'feature3_desc', 'fa-user-check', 'linear-gradient(135deg,#0ea5e9,#2563eb)', 'status_overview')}
+          ${createHomeCard('feature4', 'feature4_desc', 'fa-chart-line', 'linear-gradient(135deg,#f97316,#ea580c)', 'absence_analytics')}
+          ${createHomeCard('feature5', 'feature5_desc', 'fa-receipt', 'linear-gradient(135deg,#8b5cf6,#6366f1)')}
+          ${createHomeCard('feature6', 'feature6_desc', 'fa-cogs', 'linear-gradient(135deg,#64748b,#475569)')}
+      </div>
+      <div class="card full-width-card" style="margin-top: 14px;" data-action="navigate" data-view="more_features">
+        <div style="display:flex; align-items:center; gap: 16px;">
+            <div class="icon" style="background:var(--accent); flex-shrink: 0;"><i class="fas fa-ellipsis-h"></i></div>
+            <div style="text-align: ${currentLang === 'ar' ? 'right' : 'left'};">
+                <div style="font-weight:900; font-size: 16px;" data-lang-key="moreFeatures">${translations[currentLang].moreFeatures}</div>
+                <div style="color:var(--muted); font-size:13px; margin-top: 4px;" data-lang-key="moreFeatures_desc">${translations[currentLang].moreFeatures_desc}</div>
+            </div>
+        </div>
+        <i class="fas fa-chevron-${currentLang === 'ar' ? 'left' : 'right'}" style="color: var(--muted);"></i>
+      </div>
+    `;
+  }
+
+  // Utility: compress image to dataURL (JPEG)
+  async function compressImageFile(file, maxSize = 256, quality = 0.75) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = () => {
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          let { width, height } = img;
+          const scale = Math.min(1, maxSize / Math.max(width, height));
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+          canvas.width = width; canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+          const data = canvas.toDataURL('image/jpeg', quality);
+          resolve(data);
+        };
+        img.onerror = () => reject(new Error('Image load failed'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('Read failed'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function createHomeCard(titleKey, descKey, iconClass, gradient, targetView = '') {
+      const isRTL = currentLang === 'ar';
+      const navAttrs = targetView ? `data-action="navigate" data-view="${targetView}"` : '';
+      return `
+          <div class="card colored-bg" ${navAttrs}>
+              <div class="icon" style="background:${gradient}"><i class="fas ${iconClass}"></i></div>
+              <div>
+                <div style="font-weight:900; font-size: 15px;" data-lang-key="${titleKey}">${translations[currentLang][titleKey]}</div>
+                <div style="font-size:12px; margin-top: 2px; opacity: 0.7;" data-lang-key="${descKey}">${translations[currentLang][descKey]}</div>
+              </div>
+          </div>`;
+  }
+
+  function getRequestsInboxView() {
+    const isRTL = currentLang === 'ar';
+    const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="home" class="btn icon-btn" title="${translations[currentLang].backToHome}"><i class="fas ${backIcon}"></i></button>
+          <h3 style="margin:0; font-weight:800; flex-grow: 1; text-align:${isRTL ? 'right' : 'left'};" data-lang-key="inboxTitle">${translations[currentLang].inboxTitle}</h3>
+      </div>
+      <div id="requestsInboxList" style="min-height:160px; color: var(--muted);"></div>
+    `;
+  }
+
+  function getStatusOverviewView() {
+    const isRTL = currentLang === 'ar';
+    const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+    const STORAGE_KEY = 'managerWorkers';
+    const loadWorkers = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } };
+    const workers = loadWorkers();
+    const groups = {
+      statusActive: [],
+      statusAbsent: [],
+      statusOnVacation: []
+    };
+    workers.forEach(worker => {
+      const key = groups[worker.status] ? worker.status : 'statusActive';
+      groups[key].push(worker);
+    });
+    const configs = [
+      { key: 'statusActive', label: translations[currentLang].statusCategoryActive, color: '#16a34a', icon: 'fa-user-check' },
+      { key: 'statusAbsent', label: translations[currentLang].statusCategoryAbsent, color: '#f97316', icon: 'fa-user-times' },
+      { key: 'statusOnVacation', label: translations[currentLang].statusCategoryVacation, color: '#0ea5e9', icon: 'fa-umbrella-beach' }
+    ];
+    const summary = `
+      <div class="card" style="align-items:stretch;">
+        <div style="font-weight:800; margin-bottom:8px;" data-lang-key="statusOverviewTitle">${translations[currentLang].statusOverviewTitle}</div>
+        <p style="margin:0 0 12px; color:var(--muted); font-size:13px;" data-lang-key="statusOverviewIntro">${translations[currentLang].statusOverviewIntro}</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${configs.map(cfg => `
+            <div style="flex:1; min-width:140px; padding:12px; border-radius:12px; border:1px solid var(--border-color); background: color-mix(in srgb, ${cfg.color} 12%, var(--card) 88%);">
+              <div style="font-size:12px; color:var(--muted);">${cfg.label}</div>
+              <div style="font-size:22px; font-weight:800; color:${cfg.color};">${groups[cfg.key].length}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+    const sectionCards = configs.map(cfg => {
+      const list = groups[cfg.key];
+      const preview = list.slice(0,2);
+      const listMarkup = preview.length
+        ? preview.map(worker => {
+            const fullName = `${(worker.firstName||'').trim()} ${(worker.lastName||'').trim()}`.trim() || '—';
+            const dept = worker.department || worker.poste || '-';
+            return `
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border:1px solid var(--border-color); border-radius:12px; gap:12px;">
+                <div>
+                  <div style="font-weight:800;">${fullName}</div>
+                  <div style="font-size:12px; color:var(--muted);">${dept}</div>
+                </div>
+                <button class="btn ghost" data-action="navigate" data-view="worker_detail:${worker.id}" style="padding:6px 12px; font-size:12px;">${translations[currentLang].workerDetails}</button>
+              </div>`;
+          }).join('')
+        : `<div style="padding:16px; text-align:${isRTL?'right':'left'}; color:var(--muted);">${translations[currentLang].statusCategoryEmpty}</div>`;
+      const hasMore = list.length > 2;
+      const moreBtn = hasMore ? `<button class="btn" data-action="open-status-modal" data-cat="${cfg.key}" style="align-self:${isRTL?'flex-start':'flex-end'}; padding:6px 10px; font-size:12px;">${isRTL?'إظهار المزيد':'Show more'}</button>` : '';
+      const allListMarkup = list.map(worker => {
+          const fn = (worker.firstName||'').trim();
+          const ln = (worker.lastName||'').trim();
+          const fullName = `${fn} ${ln}`.trim() || '—';
+          const initials = (fn.charAt(0)||'').toUpperCase() || (ln.charAt(0)||'?').toUpperCase();
+          const dept = worker.department || worker.poste || '-';
+          const phone = worker.phone || '';
+          return `
+            <div class="status-item-${cfg.key}" data-name="${fullName.toLowerCase()}" data-dept="${(dept||'').toLowerCase()}" style="display:flex; align-items:center; justify-content:space-between; padding:12px; border-bottom:1px solid var(--border-color); gap:12px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background: color-mix(in srgb, ${cfg.color} 14%, var(--card) 86%); color:${cfg.color}; font-weight:900;">${initials||'?'}</span>
+                <div>
+                  <div style="font-weight:800;">${fullName}</div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:var(--muted);">${dept}</span>
+                    ${phone ? `<span style=\"font-size:11px; color:var(--muted); direction:ltr;\">${phone}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <button class="btn ghost" data-action="navigate" data-view="worker_detail:${worker.id}" style="padding:6px 12px; font-size:12px;">${translations[currentLang].workerDetails}</button>
+            </div>`;
+      }).join('');
+      return `
+        <div class="card" style="align-items:stretch;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:36px; height:36px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; background: color-mix(in srgb, ${cfg.color} 18%, transparent); color:${cfg.color};"><i class="fas ${cfg.icon}"></i></span>
+              <div style="font-weight:800; font-size:15px;">${cfg.label}</div>
+            </div>
+            <span style="font-weight:800; color:${cfg.color};">${list.length}</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">${listMarkup}</div>
+          ${moreBtn}
+        </div>
+        <div id="statusModal_${cfg.key}" class="modal-container" aria-hidden="true">
+          <div class="modal-backdrop" data-action="close-status-modal" data-cat="${cfg.key}"></div>
+          <div class="modal-content">
+            <div class="modal-header" style="position:sticky; top:0; background:var(--card); z-index:1;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background: color-mix(in srgb, ${cfg.color} 18%, transparent); color:${cfg.color};"><i class="fas ${cfg.icon}"></i></span>
+                <h3 style="margin:0">${cfg.label}</h3>
+              </div>
+              <button class="close-btn" data-action="close-status-modal" data-cat="${cfg.key}">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align:${isRTL?'right':'left'}; padding:12px;">
+              <input id="statusSearch_${cfg.key}" type="text" placeholder="${isRTL?'بحث بالاسم أو القسم':'Search by name or department'}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary); box-sizing:border-box;" />
+              <div style="max-height:55vh; overflow:auto; margin-top:10px;">
+                ${allListMarkup || `<div style=\"padding:16px; color:var(--muted);\">${translations[currentLang].statusCategoryEmpty}</div>`}
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn ghost" data-action="close-status-modal" data-cat="${cfg.key}">${isRTL?'إغلاق':'Close'}</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="home" class="btn icon-btn" title="${translations[currentLang].backToHome}"><i class="fas ${backIcon}"></i></button>
+          <h3 style="margin:0; font-weight:800; flex-grow: 1; text-align:${isRTL ? 'right' : 'left'};" data-lang-key="statusOverviewTitle">${translations[currentLang].statusOverviewTitle}</h3>
+      </div>
+      ${summary}
+      ${sectionCards}
+    `;
+  }
+
+  function getAbsenceAnalyticsView() {
+    const isRTL = currentLang === 'ar';
+    const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+    const workers = loadAllWorkers();
+    const locale = isRTL ? 'ar-DZ' : 'en-US';
+    const now = new Date();
+    const currentKey = `${now.getFullYear()}-${now.getMonth()}`;
+    const currentLabel = new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString(locale, { month:'long', year:'numeric' });
+    const prevDate = new Date(now.getFullYear(), now.getMonth()-1, 1);
+    const prevKey = `${prevDate.getFullYear()}-${prevDate.getMonth()}`;
+    const prevLabel = prevDate.toLocaleDateString(locale, { month:'long', year:'numeric' });
+
+    const stats = workers.map(worker => {
+      const entries = getAbsenceEntries(worker.id);
+      let total = 0, current = 0, previous = 0;
+      entries.forEach(entry => {
+        const date = parseDateString(entry.date);
+        if (!date) return;
+        total++;
+        const key = `${date.getFullYear()}-${date.getMonth()}`;
+        if (key === currentKey) current++;
+        else if (key === prevKey) previous++;
+      });
+      return {
+        id: worker.id,
+        fullName: `${(worker.firstName||'').trim()} ${(worker.lastName||'').trim()}`.trim() || (worker.firstName||worker.lastName||t('fullName')),
+        department: worker.department || worker.poste || '-',
+        total,
+        current,
+        previous
+      };
+    }).filter(item => item.total || item.current || item.previous);
+
+    const sumFor = (key) => stats.reduce((sum, item) => sum + (item[key] || 0), 0);
+    const totalCurrent = sumFor('current');
+    const totalPrevious = sumFor('previous');
+    const totalAllTime = sumFor('total');
+    const diff = totalCurrent - totalPrevious;
+    const trendLabel = diff > 0 ? t('absenceTrendUp') : diff < 0 ? t('absenceTrendDown') : '';
+    const trendColor = diff > 0 ? '#dc2626' : diff < 0 ? '#16a34a' : 'var(--muted)';
+
+    const topBy = (key) => [...stats].filter(item => item[key] > 0).sort((a, b) => b[key] - a[key]);
+    const topCurrent = topBy('current');
+    const topPrevious = topBy('previous');
+    const topTotal = topBy('total');
+
+    const formatList = (items, key) => items.map((item, index) => {
+      const initials = (item.fullName && item.fullName.charAt(0)) ? item.fullName.charAt(0).toUpperCase() : '?';
+      const metricLabel = key === 'current' ? t('absenceCurrentMonth') : key === 'previous' ? t('absencePreviousMonth') : t('absenceAllTime');
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; gap:12px; border-bottom:1px solid var(--border-color); flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:180px;">
+            <div style="width:32px;height:32px;border-radius:8px;background: color-mix(in srgb, var(--accent) 12%, transparent); display:flex; align-items:center; justify-content:center; font-weight:800;">${index+1}</div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:36px;height:36px;border-radius:50%;background: color-mix(in srgb, var(--primary) 16%, transparent); display:flex; align-items:center; justify-content:center; font-weight:800;">${initials}</span>
+              <div>
+                <div style="font-weight:800;">${item.fullName}</div>
+                <div style="font-size:13px; color:var(--muted); font-weight:600;">${item.department || '-'}</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:${isRTL?'flex-start':'flex-end'}; min-width:160px; gap:6px;">
+            <div style="font-weight:800; font-size:20px; color:var(--accent); text-align:${isRTL?'left':'right'};">${item[key] || 0}</div>
+            <div style="font-size:12px; color:var(--muted); font-weight:600; text-align:${isRTL?'left':'right'};">${metricLabel}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--muted); font-weight:600; justify-content:${isRTL?'flex-start':'flex-end'};">
+              <span>${t('absenceCurrentShort')}: ${item.current}</span>
+              <span>${t('absencePreviousShort')}: ${item.previous}</span>
+              <span>${t('absenceTotalShort')}: ${item.total}</span>
+            </div>
+          </div>
+          <button class="btn ghost" data-action="navigate" data-view="worker_detail:${item.id}" style="padding:6px 10px; font-size:12px;">${t('workerDetails')}</button>
+        </div>`;
+    }).join('');
+
+    const makeSection = (title, subtitle, items, key) => `
+      <div class="card" style="align-items:stretch;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-weight:800;">${title}</div>
+            <div style="font-size:13px; color:var(--muted); font-weight:600;">${subtitle}</div>
+          </div>
+          <span style="font-weight:800; font-size:18px; color:var(--primary);">${items.reduce((sum,i)=>sum+i[key],0)}</span>
+        </div>
+        <div style="margin-top:10px;">
+          ${items.length ? formatList(items, key) : `<div style="padding:16px; color:var(--muted); text-align:${isRTL?'right':'left'};">${t('absenceNoData')}</div>`}
+        </div>
+      </div>`;
+
+    const hasData = stats.length > 0;
+    const summary = `
+      <div class="card" style="align-items:stretch;">
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+          <div style="flex:1; min-width:150px; padding:12px; border-radius:12px; border:1px solid var(--border-color); background: color-mix(in srgb, var(--accent) 8%, var(--card) 92%);">
+            <div style="font-size:13px; color:var(--muted); font-weight:700;">${t('absenceCurrentMonth')}</div>
+            <div style="font-size:26px; font-weight:900;">${totalCurrent}</div>
+            <div style="font-size:12px; color:var(--muted); font-weight:600;">${currentLabel}</div>
+          </div>
+          <div style="flex:1; min-width:150px; padding:12px; border-radius:12px; border:1px solid var(--border-color); background: color-mix(in srgb, #0ea5e9 10%, var(--card) 90%);">
+            <div style="font-size:13px; color:var(--muted); font-weight:700;">${t('absencePreviousMonth')}</div>
+            <div style="font-size:26px; font-weight:900;">${totalPrevious}</div>
+            <div style="font-size:12px; color:var(--muted); font-weight:600;">${prevLabel}</div>
+          </div>
+          <div style="flex:1; min-width:150px; padding:12px; border-radius:12px; border:1px solid var(--border-color); background: color-mix(in srgb, #16a34a 10%, var(--card) 90%);">
+            <div style="font-size:13px; color:var(--muted); font-weight:700;">${t('absenceAllTime')}</div>
+            <div style="font-size:26px; font-weight:900;">${totalAllTime}</div>
+            <div style="font-size:12px; color:${trendColor}; font-weight:700;">${trendLabel}</div>
+          </div>
+        </div>
+      </div>`;
+
+    const sections = [
+      makeSection(t('absenceTopCurrent'), currentLabel, topCurrent, 'current'),
+      makeSection(t('absenceTopPrevious'), prevLabel, topPrevious, 'previous'),
+      makeSection(t('absenceTopAllTime'), t('absenceAllTime'), topTotal, 'total')
+    ].join('');
+
+    const emptyState = `<div class="card" style="align-items:center; text-align:center; gap:10px;">
+        <i class="fas fa-clipboard-check" style="font-size:32px; color:var(--muted);"></i>
+        <div style="font-weight:800;">${t('absenceAnalyticsTitle')}</div>
+        <p style="margin:0; color:var(--muted);">${t('absenceNoData')}</p>
+      </div>`;
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="home" class="btn icon-btn"><i class="fas ${backIcon}"></i></button>
+          <div style="flex-grow:1; text-align:${isRTL?'right':'left'}; display:flex; flex-direction:column; gap:4px;">
+            <h3 style="margin:0; font-weight:800; line-height:1.2;">${t('absenceAnalyticsTitle')}</h3>
+            <div style="font-size:12px; color:var(--muted); line-height:1.4;">${t('absenceAnalyticsSubtitle')}</div>
+          </div>
+      </div>
+      ${hasData ? `${summary}${sections}` : emptyState}
+    `;
+  }
+
+  function getWorkersView() {
+    const isRTL = currentLang === 'ar';
+    const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="home" class="btn icon-btn"><i class="fas ${backIcon}"></i></button>
+          <h3 style="margin:0; font-weight:800; flex-grow:1; text-align:${isRTL ? 'right' : 'left'};" data-lang-key="feature2">${translations[currentLang].feature2}</h3>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button id="openWorkersSearch" class="btn icon-btn" title="${isRTL?'بحث':'Search'}"><i class="fas fa-search"></i></button>
+            <button id="addWorkerBtn" class="btn icon-btn" title="+"><i class="fas fa-plus"></i></button>
+          </div>
+      </div>
+      <div id="workersList" style="min-height:160px; color: var(--muted);"></div>
+
+      <div id="searchDrawer" style="position:fixed; inset:0; background:rgba(0,0,0,0.35); visibility:hidden; opacity:0; transition:opacity .2s; z-index:130; display:flex; align-items:center; justify-content:center; padding:16px;">
+        <div id="searchPanel" style="width:min(420px, 100%); background:var(--card); border-radius:20px; padding:20px; transform:scale(.9); transition:transform .2s; box-sizing:border-box;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="margin:0; font-weight:800;">${isRTL? 'بحث سريع' : 'Quick Search'}</h3>
+            <button class="btn ghost" id="closeSearchDrawer">${isRTL?'إغلاق':'Close'}</button>
+          </div>
+          <div style="position:relative; padding:0 4px;">
+            <input id="searchInput" type="text" placeholder="${isRTL?'اكتب اسم العامل أو الهاتف':'Type worker name or phone'}" style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border-color); background:var(--bg); color:var(--text-primary); box-sizing:border-box;" autocomplete="off" />
+          </div>
+          <div id="searchSuggestions" style="margin-top:12px; max-height:40vh; overflow:auto; padding:0 4px;"></div>
+          <button id="clearSearchBtn" class="btn ghost" style="width:100%; margin-top:12px;">${isRTL?'مسح البحث':'Clear search'}</button>
+        </div>
+      </div>
+
+      <div id="workerModal" class="modal-container" aria-hidden="true">
+        <div class="modal-backdrop" data-action="close-worker-modal"></div>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3 style="margin:0">${isRTL? 'إضافة عامل' : 'Add Worker'}</h3>
+            <button class="close-btn" data-action="close-worker-modal">&times;</button>
+          </div>
+          <div class="modal-body" style="text-align:${isRTL ? 'right' : 'left'};">
+            <label style="display:block; font-weight:700; margin-bottom:6px;">${isRTL?'الاسم':'First Name'}</label>
+            <input id="wFirstName" type="text" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+            <label style="display:block; font-weight:700; margin:12px 0 6px;">${isRTL?'اللقب':'Last Name'}</label>
+            <input id="wLastName" type="text" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+            <label style="display:block; font-weight:700; margin:12px 0 6px;">${isRTL?'الهاتف':'Phone'}</label>
+            <input id="wPhone" type="tel" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+            <label style="display:block; font-weight:700; margin:12px 0 6px;">${isRTL?'القسم':'Department'}</label>
+            <input id="wDepartment" type="text" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+          </div>
+          <div class="modal-footer">
+            <button class="btn ghost" data-action="close-worker-modal">${isRTL?'إلغاء':'Cancel'}</button>
+            <button id="saveWorkerBtn" class="btn">${isRTL?'حفظ':'Save'}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function getMoreFeaturesView() {
+    const isRTL = currentLang === 'ar';
+    const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="home" class="btn icon-btn" title="${translations[currentLang].backToHome}"><i class="fas ${backIcon}"></i></button>
+          <h3 style="margin:0; font-weight:800; text-align: ${isRTL ? 'right' : 'left'}; flex-grow: 1;" data-lang-key="moreFeaturesTitle">${translations[currentLang].moreFeaturesTitle}</h3>
+      </div>
+      <div class="grid-cards">
+          ${createHomeCard('feature7', 'feature7_desc', 'fa-id-badge', 'linear-gradient(135deg,#a855f7,#9333ea)')}
+          ${createHomeCard('feature8', 'feature8_desc', 'fa-brain', 'linear-gradient(135deg,#0ea5e9,#0284c7)')}
+          ${createHomeCard('feature9', 'feature9_desc', 'fa-calendar-check', 'linear-gradient(135deg,#ec4899,#d946ef)')}
+          ${createHomeCard('feature10', 'feature10_desc', 'fa-balance-scale-right', 'linear-gradient(135deg,#8b5cf6,#7c3aed)')}
+          ${createHomeCard('feature11', 'feature11_desc', 'fa-clipboard-list', 'linear-gradient(135deg,#3b82f6,#2563eb)')}
+          ${createHomeCard('feature12', 'feature12_desc', 'fa-tools', 'linear-gradient(135deg,#22c55e,#16a34a)')}
+      </div>
+    `;
+  }
+
+  function getAboutView() {
+    const isRTL = currentLang === 'ar';
+    const textAlign = isRTL ? 'right' : 'left';
+    const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+
+    const appInfo = `
+        <div class="card" style="cursor:default; transform:none; align-items:flex-start; text-align:${textAlign};">
+            <h4 style="margin:0 0 12px; font-weight:800;">${translations[currentLang].aboutAppTitle}</h4>
+            <p style="margin:0; line-height:1.7;">
+                ${translations[currentLang].aboutAppP1}
+            </p>
+            <p style="margin:12px 0 0; line-height:1.7;">
+                ${translations[currentLang].aboutAppP2}
+            </p>
+            <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); text-align: center; font-size: 13px; color: var(--muted);">
+                ${translations[currentLang].appVersion}
+            </div>
+        </div>
+    `;
+
+    const devInfo = `
+        <div class="card" style="cursor:default; transform:none; align-items:flex-start; text-align:${textAlign}; margin-top: 20px;">
+            <div style="display: flex; align-items: center; gap: 16px; width: 100%;">
+                <img src="images/billel.png" alt="بلال بورابعة" style="width:80px; height:80px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid var(--border-color);">
+                <div style="flex-grow: 1;">
+                    <h4 style="margin: 0 0 4px; font-weight:800; font-size: 18px;">${translations[currentLang].aboutDevTitle}</h4>
+                    <p style="margin: 0; color: var(--accent); font-size: 14px; font-weight: 700;">${translations[currentLang].aboutDevSubtitle}</p>
+                </div>
+            </div>
+            <p style="margin:16px 0 0; line-height:1.7; border-top: 1px solid var(--border-color); padding-top: 16px; width: 100%;">${translations[currentLang].aboutDevBio}</p>
+            
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); width: 100%;">
+                <h5 style="margin: 0 0 12px; font-size: 14px; color: var(--muted);">${translations[currentLang].contactMe}</h5>
+                <div style="display: flex; gap: 20px; font-size: 24px;">
+                    <a href="https://www.facebook.com/billel.bouraba" target="_blank" style="color: var(--muted); text-decoration: none;"><i class="fab fa-facebook"></i></a>
+                    <a href="https://www.instagram.com/billel_bouraba/?hl=fr" target="_blank" style="color: var(--muted); text-decoration: none;"><i class="fab fa-instagram"></i></a>
+                    <a href="mailto:billel.dadi123@gmail.com" style="color: var(--muted); text-decoration: none;"><i class="fas fa-envelope"></i></a>
+                </div>
+            </div>
+        </div>
+    `;
+
+    return `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+            <button data-action="navigate" data-view="home" class="btn icon-btn" title="${translations[currentLang].backToHome}"><i class="fas ${backIcon}"></i></button>
+            <h3 style="margin:0; font-weight:800; text-align: ${isRTL ? 'right' : 'left'}; flex-grow: 1;" data-lang-key="about">${translations[currentLang].about}</h3>
+        </div>
+        ${appInfo}${devInfo}
+    `;
+  }
+
+  function getSettingsView() {
+    const isRTL = currentLang === 'ar';
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="home" class="btn icon-btn" title="${translations[currentLang].backToHome}"><i class="fas ${isRTL ? 'fa-arrow-right' : 'fa-arrow-left'}"></i></button>
+          <h3 style="margin:0; font-weight:800; text-align: ${isRTL ? 'right' : 'left'}; flex-grow: 1;" data-lang-key="settings">${translations[currentLang].settings}</h3>
+      </div>
+      
+      <div class="card" style="flex-direction: column; align-items: stretch; text-align: ${isRTL ? 'right' : 'left'}; gap: 0; padding: 8px; margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px;">
+            <div style="display:flex; align-items:center; gap: 12px;">
+                <div class="icon" style="width:48px; height:48px; background: linear-gradient(135deg,#ec4899,#d946ef); font-size: 20px; margin-bottom: 0;"><i class="fas fa-globe"></i></div>
+                <div style="font-weight:700;" data-lang-key="language">${translations[currentLang].language}</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn ${currentLang === 'ar' ? '' : 'ghost'}" data-lang="ar" style="padding: 6px 12px;">العربية</button>
+              <button class="btn ${currentLang === 'en' ? '' : 'ghost'}" data-lang="en" style="padding: 6px 12px;">English</button>
+            </div>
+        </div>
+      </div>
+
+      <!-- Theme Selection -->
+      <div data-action="navigate" data-view="themes" class="card" style="flex-direction: row; align-items: center; justify-content: space-between; text-align: ${isRTL ? 'right' : 'left'}; padding: 12px 16px; margin-bottom: 12px;">
+        <div style="display:flex; align-items:center; gap: 12px;">
+            <div class="icon" style="width:48px; height:48px; background: linear-gradient(135deg,#ec4899,#d946ef); font-size: 20px; margin-bottom: 0;"><i class="fas fa-palette"></i></div>
+            <div>
+              <div style="font-weight:700;" data-lang-key="theme">${translations[currentLang].theme}</div>
+              <div style="font-size:13px; color: var(--muted);" data-lang-key="themeSelectionDesc">${translations[currentLang].themeSelectionDesc}</div>
+            </div>
+        </div>
+        <i class="fas fa-chevron-${isRTL ? 'left' : 'right'}" style="color: var(--muted);"></i>
+      </div>
+    `;
+  }
+
+  function getThemesView() {
+    const isRTL = currentLang === 'ar';
+    const lightThemes = Object.keys(themes).filter(key => themes[key].type === 'light');
+    const darkThemes = Object.keys(themes).filter(key => themes[key].type === 'dark');
+    const createThemeCards = (themeKeys) => themeKeys.map(themeKey => {
+        const theme = themes[themeKey];
+        const isActive = themeKey === currentTheme;
+        const themeName = translations[currentLang][theme.nameKey] || themeKey;
+        return `
+            <div class="card theme-card ${isActive ? 'active' : ''}" data-theme="${themeKey}" style="padding: 12px; border-color: ${isActive ? 'var(--accent)' : 'transparent'};">
+                <div style="display: flex; gap: 8px; width: 100%; height: 40px; margin-bottom: 8px;">
+                    <div style="flex: 1; background-color: ${theme.colors['--bg']}; border-radius: 4px;"></div>
+                    <div style="flex: 2; background-color: ${theme.colors['--card']}; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background-color: ${theme.colors['--primary']};"></div>
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background-color: ${theme.colors['--accent']};"></div>
+                    </div>
+                </div>
+                <div style="font-weight: 700; font-size: 12px;">${themeName}</div>
+                ${isActive ? `<div style="position: absolute; top: 8px; ${isRTL ? 'right' : 'left'}: 8px; color: var(--accent); font-size: 16px;"><i class="fas fa-check-circle"></i></div>` : ''}
+            </div>
+        `;
+    }).join('');
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; gap: 12px;">
+          <button data-action="navigate" data-view="settings" class="btn icon-btn" title="${translations[currentLang].backToHome}"><i class="fas ${isRTL ? 'fa-arrow-right' : 'fa-arrow-left'}"></i></button>
+          <h3 style="margin:0; font-weight:800; text-align: ${isRTL ? 'right' : 'left'}; flex-grow: 1;" data-lang-key="theme">${translations[currentLang].theme}</h3>
+      </div>
+
+      <h4 style="margin: 24px 0 12px; font-weight:700;" data-lang-key="lightMode">${translations[currentLang].lightMode}</h4>
+      <div class="grid-cards" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 0;">
+          ${createThemeCards(lightThemes)}
+      </div>
+
+      <h4 style="margin: 24px 0 12px; font-weight:700;" data-lang-key="darkMode">${translations[currentLang].darkMode}</h4>
+      <div class="grid-cards" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 0;">
+          ${createThemeCards(darkThemes)}
+      </div>
+    `;
+  }
+
+  function renderView(viewName) {
+    currentView = viewName;
+    let content = '';
+    // Ensure theme is applied before rendering view content that might depend on it
+    applyThemeSet(currentTheme);
+    let subtitleKey = 'home';
+    switch(viewName) {
+      case 'home':
+        content = getHomeView();
+        subtitleKey = 'home';
+        break;
+      case 'settings':
+        content = getSettingsView();
+        subtitleKey = 'settings';
+        break;
+      case 'themes':
+        content = getThemesView();
+        subtitleKey = 'theme';
+        break;
+      case 'info':
+        content = getAboutView();
+        subtitleKey = 'about';
+        break;
+      case 'more_features':
+        content = getMoreFeaturesView();
+        subtitleKey = 'moreFeaturesTitle';
+        break;
+      case 'workers':
+        content = getWorkersView();
+        subtitleKey = 'feature2';
+        break;
+      case 'requests_inbox':
+        content = getRequestsInboxView();
+        subtitleKey = 'inboxTitle';
+        break;
+      case 'status_overview':
+        content = getStatusOverviewView();
+        subtitleKey = 'statusOverviewTitle';
+        break;
+      case 'absence_analytics':
+        content = getAbsenceAnalyticsView();
+        subtitleKey = 'absenceAnalyticsTitle';
+        break;
+      case 'feature2':
+        // Placeholder view for the new nav item
+        content = `<h3 style="text-align:center; margin-top: 40px;">صفحة ${translations[currentLang].feature2} - سيتم إضافتها لاحقاً</h3>`;
+        subtitleKey = 'feature2';
+        break;
+      default:
+        content = getHomeView();
+    }
+    if (viewName !== 'workers') {
+      sessionStorage.removeItem('workersSearch');
+    }
+    mainContent.innerHTML = `<div class="view-container">${content}</div>`;
+    // After rendering, update dynamic elements like date
+      if (viewName === 'home') {
+        updateDate();
+        try {
+          const workers = loadAllWorkers ? loadAllWorkers() : JSON.parse(localStorage.getItem('managerWorkers')||'[]');
+          const total = Array.isArray(workers) ? workers.length : 0;
+          const active = Array.isArray(workers) ? workers.filter(w => (w.status||'statusActive')==='statusActive').length : 0;
+          const elTotal = document.getElementById('totalWorkersCount');
+          const elActive = document.getElementById('activeWorkersCount');
+          if (elTotal) elTotal.textContent = String(total);
+          if (elActive) elActive.textContent = String(active);
+        } catch(_){}
+      }
+    // Workers view logic (localStorage-based)
+    if (viewName === 'workers') {
+      const STORAGE_KEY = 'managerWorkers';
+      const loadWorkers = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } };
+      const saveWorkers = (arr) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch(_){} };
+      const renderWorkers = () => {
+        const list = document.getElementById('workersList');
+        if (!list) return;
+        const items = loadWorkers();
+        const q = (sessionStorage.getItem('workersSearch')||'').toLowerCase().trim();
+    const filtered = q ? items.filter(w => (`${w.firstName||''} ${w.lastName||''} ${w.department||w.poste||''} ${w.phone||''}`).toLowerCase().includes(q)) : items;
+        if (!filtered.length) { list.innerHTML = `<div style="text-align:center; padding:32px; color: var(--muted);">${currentLang==='ar'?'لا توجد بيانات للعمال بعد.':'No workers yet.'}</div>`; return; }
+        list.innerHTML = filtered.map(w => {
+          const avatar = w.photo
+            ? `<div style="width:44px; height:44px; border-radius:50%; overflow:hidden; background: var(--accent); display:flex; align-items:center; justify-content:center;">
+                 <img src="${w.photo}" style="width:100%;height:100%;object-fit:cover;" />
+               </div>`
+            : `<div style="width:44px; height:44px; border-radius:50%; overflow:hidden; background: var(--accent); display:flex; align-items:center; justify-content:center; color:white; font-weight:900;">${(w.firstName||'?').slice(0,1)}</div>`;
+          return `
+          <div class="card" style="margin-bottom:12px; text-align:${(currentLang==='ar')?'right':'left'}; align-items:stretch; gap:10px; cursor:pointer;" data-action="open-worker" data-id="${w.id}">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                ${avatar}
+                <div>
+                  <div style="font-weight:800;">${w.firstName} ${w.lastName}</div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="padding:4px 10px; border:1px solid var(--border-color); border-radius:999px; color:var(--accent); font-weight:800; background: color-mix(in srgb, var(--card) 92%, var(--accent) 8%);">${w.code}</span>
+                <i class="fas ${currentLang==='ar'?'fa-chevron-left':'fa-chevron-right'}" style="color: var(--muted);"></i>
+              </div>
+            </div>
+            <div style="display:flex; gap:16px; font-size:12px; color:var(--muted);">
+              <div><i class="fas fa-phone"></i> ${w.phone || '-'}</div>
+              <div><i class="fas fa-building"></i> ${w.department || w.poste || '-'}</div>
+            </div>
+          </div>`;
+        }).join('');
+      };
+      const workerModal = document.getElementById('workerModal');
+      document.getElementById('addWorkerBtn')?.addEventListener('click', ()=> workerModal?.classList.add('visible'));
+
+      const searchDrawer = document.getElementById('searchDrawer');
+      const searchPanel = document.getElementById('searchPanel');
+      const searchInput = document.getElementById('searchInput');
+      const searchSuggestions = document.getElementById('searchSuggestions');
+
+      const renderSearchSuggestions = (value = '') => {
+        if (!searchSuggestions) return;
+        const items = loadWorkers();
+        const q = value.toLowerCase().trim();
+          const list = items.filter(w => (`${w.firstName||''} ${w.lastName||''} ${w.department||w.poste||''} ${w.phone||''}`).toLowerCase().includes(q))
+                          .slice(0,3)
+                          .map(w => `<button class=\"btn ghost\" data-name=\"${(w.firstName||'') + ' ' + (w.lastName||'')}\" style=\"width:100%; margin:4px 0; justify-content:flex-start;\">${(w.firstName||'')} ${(w.lastName||'')}</button>`)
+                          .join('');
+        searchSuggestions.innerHTML = list || `<div style=\"text-align:center; color:var(--muted); padding:8px;\">${currentLang==='ar'?'لا توجد نتائج':'No results'}</div>`;
+      };
+
+      const openSearchDrawer = () => {
+        if (!searchDrawer || !searchPanel) return;
+        searchDrawer.style.visibility = 'visible';
+        searchDrawer.style.opacity = '1';
+        searchPanel.style.transform = 'scale(1)';
+        if (searchInput) {
+          const current = sessionStorage.getItem('workersSearch') || '';
+          searchInput.value = current;
+          renderSearchSuggestions(current);
+          setTimeout(()=> searchInput.focus(), 80);
+        }
+      };
+      const closeSearchDrawer = () => {
+        if (!searchDrawer || !searchPanel) return;
+        searchDrawer.style.opacity = '0';
+        searchPanel.style.transform = 'scale(.9)';
+        setTimeout(()=> searchDrawer.style.visibility = 'hidden', 200);
+      };
+
+      document.getElementById('openWorkersSearch')?.addEventListener('click', openSearchDrawer);
+      document.getElementById('closeSearchDrawer')?.addEventListener('click', closeSearchDrawer);
+      searchDrawer?.addEventListener('click', (e)=>{ if (e.target === searchDrawer) closeSearchDrawer(); });
+
+      searchInput?.addEventListener('input', (ev)=>{
+        const value = ev.target.value || '';
+        sessionStorage.setItem('workersSearch', value);
+        renderSearchSuggestions(value);
+        renderWorkers();
+      });
+      searchSuggestions?.addEventListener('click', (e)=>{
+        const btn = e.target.closest('button[data-name]');
+        if (!btn || !searchInput) return;
+        const val = btn.getAttribute('data-name');
+        searchInput.value = val;
+        sessionStorage.setItem('workersSearch', val);
+        renderSearchSuggestions(val);
+        renderWorkers();
+        closeSearchDrawer();
+      });
+      document.getElementById('clearSearchBtn')?.addEventListener('click', ()=>{
+        sessionStorage.removeItem('workersSearch');
+        if (searchInput) searchInput.value = '';
+        renderSearchSuggestions('');
+        renderWorkers();
+        closeSearchDrawer();
+      });
+      workerModal?.addEventListener('click', (e) => {
+        if (e.target.closest('[data-action="close-worker-modal"]')) workerModal.classList.remove('visible');
+      });
+      const generateCode = () => String(Math.floor(100000 + Math.random()*900000));
+      document.getElementById('saveWorkerBtn')?.addEventListener('click', () => {
+        const firstName = (document.getElementById('wFirstName')||{}).value || '';
+        const lastName = (document.getElementById('wLastName')||{}).value || '';
+        const phone = (document.getElementById('wPhone')||{}).value || '';
+        const department = (document.getElementById('wDepartment')||{}).value || '';
+        const code = generateCode();
+        const id = Date.now().toString(36);
+        const arr = loadWorkers();
+        arr.unshift({ id, firstName, lastName, phone, department, code });
+        saveWorkers(arr);
+        renderWorkers();
+        workerModal?.classList.remove('visible');
+      });
+      document.addEventListener('click', (e) => {
+        const open = e.target.closest && e.target.closest('[data-action="open-worker"]');
+        if (open) {
+          const wid = open.getAttribute('data-id');
+          renderView('worker_detail:'+wid);
+          return;
+        }
+        const del = e.target.closest && e.target.closest('[data-action="delete-worker"]');
+        if (del) {
+          const id = del.getAttribute('data-id');
+          openConfirmModal(currentLang==='ar'?'هل تريد حذف هذا العامل؟':'Delete this worker?', () => {
+            const arr = loadWorkers().filter(x=>x.id!==id);
+            saveWorkers(arr);
+            renderWorkers();
+          });
+        }
+      });
+      renderWorkers();
+    }
+
+    // Worker detail view
+    if (viewName.startsWith && viewName.startsWith('worker_detail:')) {
+      const wid = viewName.split(':')[1];
+      const STORAGE_KEY = 'managerWorkers';
+      const loadWorkers = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } };
+      const worker = loadWorkers().find(w=>w.id===wid) || {};
+      const isRTL = currentLang === 'ar';
+      const backIcon = isRTL ? 'fa-arrow-right' : 'fa-arrow-left';
+      const statusKey = worker.status || 'statusActive';
+      const statusLabel = (translations[currentLang] && translations[currentLang][statusKey])
+        ? translations[currentLang][statusKey]
+        : (statusKey==='statusActive'
+            ? (isRTL ? 'نشط' : 'Active')
+            : statusKey==='statusAbsent'
+              ? (isRTL ? 'غائب' : 'Absent')
+              : (isRTL ? 'عطلة' : 'On Vacation'));
+      const badgeColor = statusKey==='statusActive' ? '#16a34a' : statusKey==='statusAbsent' ? '#dc2626' : '#f59e0b';
+      const avatar = worker.photo || 'images/default_user.png';
+      const hasPhoto = !!worker.photo;
+      const initials = ((worker.firstName||'').trim().charAt(0) || '?').toUpperCase();
+      const avatarBlock = hasPhoto
+        ? `<div style="width:80px;height:80px;border-radius:50%;overflow:hidden;background:var(--accent); display:flex;align-items:center;justify-content:center;">
+             <img src="${avatar}" alt="avatar" onerror="this.onerror=null;this.src='images/default_user.png'" style="width:100%;height:100%;object-fit:cover;" />
+           </div>`
+        : `<div style="width:80px;height:80px;border-radius:50%;overflow:hidden;background:var(--accent); display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:28px;">
+             ${initials}
+           </div>`;
+      const header = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button data-action="navigate" data-view="workers" class="btn icon-btn"><i class="fas ${backIcon}"></i></button>
+            <h3 style="margin:0; font-weight:800;" data-lang-key="workerDetails">${translations[currentLang].workerDetails}</h3>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button id="editWorkerBtnHeader" class="btn icon-btn" title="${isRTL?'تعديل':'Edit'}"><i class="fas fa-pen"></i></button>
+          </div>
+        </div>`;
+      const profile = `
+        <div class="card" style="align-items:center; gap:10px;">
+          ${avatarBlock}
+          <input id="wPhotoInput" type="file" accept="image/*" style="display:none" />
+          <button class="btn ghost" id="updatePhotoBtn" style="font-size:12px; padding:6px 10px;">${isRTL?'تحديث الصورة':'Update Photo'}</button>
+          <div style="text-align:${isRTL?'right':'left'}; width:100%;">
+            <div style="font-weight:800; font-size:16px;">${translations[currentLang].fullName}: ${worker.firstName||''} ${worker.lastName||''}</div>
+            <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:26px;height:26px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background: color-mix(in srgb, var(--primary) 14%, var(--card) 86%); color: var(--primary);"><i class="fas fa-phone" style="font-size:12px;"></i></span>
+                <div>
+                  <div style="font-size:12px; color:var(--muted);">${translations[currentLang].phoneLabel}</div>
+                  <div style="font-size:14px; font-weight:700; direction:ltr; text-align:${isRTL?'right':'left'};">${worker.phone||'-'}</div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:26px;height:26px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background: color-mix(in srgb, var(--primary) 10%, var(--card) 90%); color: var(--text-primary);"><i class="fas fa-building" style="font-size:12px;"></i></span>
+                <div>
+                  <div style="font-size:12px; color:var(--muted);">${translations[currentLang].departmentLabel}</div>
+                  <div style="font-size:14px; font-weight:700;">${(worker.department && worker.department !== '-') ? worker.department : (worker.poste || '-')}</div>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div>
+                <span style="font-weight:700;">${translations[currentLang].statusLabel}:</span>
+                <span style="display:inline-flex;align-items:center;gap:6px; padding:4px 8px; border-radius:999px; border:1px solid var(--border-color);">
+                  <span style="font-size:14px; color:${badgeColor}">●</span>
+                  <span>${statusLabel}</span>
+                </span>
+              </div>
+              <button id="sendMsgBtn" class="btn" style="padding:6px 10px; font-size:12px;">${translations[currentLang].sendMessage}</button>
+            </div>
+          </div>
+        </div>`;
+
+      // Attendance section (uses localStorage fallback)
+      const ATT_KEY = 'workerAttendance:'+wid;
+      const loadAtt = () => { try { return JSON.parse(localStorage.getItem(ATT_KEY) || '[]'); } catch { return []; } };
+      const saveAtt = (arr) => { try { localStorage.setItem(ATT_KEY, JSON.stringify(arr)); } catch(_){} };
+      const attRows = loadAtt();
+      const attendance = `
+        <div class="card" style="align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+            <div style="font-weight:800;" data-lang-key="attendanceLog">${translations[currentLang].attendanceLog}</div>
+            <button id="addAttBtn" class="btn ghost" style="font-size:12px; padding:6px 10px;" data-lang-key="updateAttendance" disabled>${isRTL?'قريباً':'Soon'}</button>
+          </div>
+          ${attRows.length? `<table style='width:100%; border-collapse:collapse; margin-top:10px;'>
+            ${attRows.map(r=>`<tr><td style='padding:8px; border-top:1px solid var(--border-color);'>${r.date}</td><td style='padding:8px; border-top:1px solid var(--border-color); text-align:${isRTL?'left':'right'};'>${r.status}</td></tr>`).join('')}
+          </table>` : `<div style='color:var(--muted); margin-top:8px;' data-lang-key='noAttendanceYet'>${translations[currentLang].noAttendanceYet}</div>`}
+        </div>`;
+
+      const msgModal = `
+        <div id="msgModal" class="modal-container" aria-hidden="true">
+          <div class="modal-backdrop" data-action="close-msg-modal"></div>
+          <div class="modal-content">
+            <div class="modal-header">
+              <h3 style="margin:0" data-lang-key="messageWorkerTitle">${translations[currentLang].messageWorkerTitle}</h3>
+              <button class="close-btn" data-action="close-msg-modal">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align:${isRTL?'right':'left'};">
+              <textarea id="msgText" style="width:100%; min-height:120px; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" placeholder="${translations[currentLang].messagePlaceholder}"></textarea>
+            </div>
+            <div class="modal-footer">
+              <button class="btn ghost" data-action="close-msg-modal" data-lang-key="cancel">${translations[currentLang].cancel}</button>
+              <button id="sendMsgNow" class="btn" data-lang-key="sendNow">${translations[currentLang].sendNow}</button>
+            </div>
+          </div>
+        </div>`;
+
+      // Balance/performance card removed per request
+      const balance = '';
+
+      const codeCard = `
+        <div class="card" style="align-items:stretch; gap:12px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="icon" style="width:40px; height:40px; margin:0; font-size:16px; background:linear-gradient(135deg,#ef4444,#dc2626);"><i class="fas fa-key"></i></span>
+              <div style="font-weight:800;" data-lang-key="workerCode">${translations[currentLang].workerCode}</div>
+            </div>
+            <button id="copyCodeBtn" class="btn ghost" style="padding:6px 10px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
+              <i class="fas fa-copy"></i>
+              <span data-lang-key="copyCode">${translations[currentLang].copyCode}</span>
+            </button>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:center; padding:12px;">
+            <div style="padding:12px 18px; border-radius:14px; border:1px solid var(--border-color); background: color-mix(in srgb, var(--card) 88%, var(--accent) 12%); color: var(--accent); font-weight:900; font-size:22px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing:2px;">
+              ${worker.code||''}
+            </div>
+          </div>
+          <div style="text-align:${isRTL?'right':'left'}; font-size:12px; color:var(--muted);">
+            ${isRTL ? 'استخدم هذا الكود لربط العامل في تطبيق العامل.' : 'Use this code to link the worker in the Worker app.'}
+          </div>
+        </div>`;
+
+      // Edit worker modal (allows editing all fields including code)
+      const editModal = `
+        <div id="editWorkerModal" class="modal-container" aria-hidden="true">
+          <div class="modal-backdrop" data-action="close-edit-worker"></div>
+          <div class="modal-content">
+            <div class="modal-header">
+              <h3 style="margin:0">${isRTL? 'تعديل بيانات العامل' : 'Edit Worker'}</h3>
+              <button class="close-btn" data-action="close-edit-worker">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align:${isRTL?'right':'left'};">
+              <label style="display:block; font-weight:700; margin-bottom:6px;">${isRTL?'الاسم':'First Name'}</label>
+              <input id="eFirstName" type="text" value="${worker.firstName||''}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+
+              <label style="display:block; font-weight:700; margin:10px 0 6px;">${isRTL?'اللقب':'Last Name'}</label>
+              <input id="eLastName" type="text" value="${worker.lastName||''}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+
+              <label style="display:block; font-weight:700; margin:10px 0 6px;">${isRTL?'الهاتف':'Phone'}</label>
+              <input id="ePhone" type="tel" value="${worker.phone||''}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+
+              <label style="display:block; font-weight:700; margin:10px 0 6px;">${isRTL?'القسم':'Department'}</label>
+              <input id="eDepartment" type="text" value="${(worker.department && worker.department!=='-')?worker.department:(worker.poste||'')}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);" />
+
+              <label style="display:block; font-weight:700; margin:10px 0 6px;">${isRTL?'الحالة':'Status'}</label>
+              <select id="eStatus" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);">
+                <option value="statusActive" ${statusKey==='statusActive'?'selected':''}>${(translations[currentLang]&&translations[currentLang].statusActive)|| (isRTL?'نشط':'Active')}</option>
+                <option value="statusAbsent" ${statusKey==='statusAbsent'?'selected':''}>${(translations[currentLang]&&translations[currentLang].statusAbsent)|| (isRTL?'غائب':'Absent')}</option>
+                <option value="statusOnVacation" ${statusKey==='statusOnVacation'?'selected':''}>${(translations[currentLang]&& (translations[currentLang].statusOnVacation||translations[currentLang].statusVacation))|| (isRTL?'عطلة':'On Vacation')}</option>
+              </select>
+
+              <label style="display:block; font-weight:700; margin:10px 0 6px;">${isRTL?'كود العامل':'Worker Code'}</label>
+              <input id="eCode" type="text" value="${worker.code||''}" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary); letter-spacing:1px; font-weight:800;" />
+            </div>
+            <div class="modal-footer">
+              <button class="btn ghost" data-action="close-edit-worker">${isRTL?'إلغاء':'Cancel'}</button>
+              <button id="saveEditWorker" class="btn">${isRTL?'حفظ':'Save'}</button>
+            </div>
+          </div>
+        </div>`;
+
+      const deleteSection = `
+        <div class="card" style="align-items:stretch;">
+          <button id="deleteWorkerBtn" class="btn" style="background:#dc2626; border-color:#dc2626; padding:12px; font-weight:800;">${isRTL?'حذف العامل نهائيًا':'Delete Worker Permanently'}</button>
+          <div style="font-size:12px; color:var(--muted); margin-top:6px; text-align:${isRTL?'right':'left'};">${isRTL?'سيتم حذف العامل نهائياً من النظام.':'This will permanently remove the worker from the system.'}</div>
+        </div>`;
+
+      mainContent.innerHTML = `<div class='view-container'>${header}${profile}${attendance}${codeCard}${deleteSection}${msgModal}${editModal}</div>`;
+
+      // Wire actions
+      // Attendance action (disabled for now / قريبًا)
+      // Removed bonus/deduct handlers
+      document.getElementById('copyCodeBtn')?.addEventListener('click', () => { navigator.clipboard?.writeText(worker.code||''); });
+      // Message modal handlers (placeholder for future Firebase integration)
+      const msgModalEl = document.getElementById('msgModal');
+      document.getElementById('sendMsgBtn')?.addEventListener('click', ()=> msgModalEl?.classList.add('visible'));
+      msgModalEl?.addEventListener('click', (e)=>{ if (e.target.closest('[data-action="close-msg-modal"]')) msgModalEl.classList.remove('visible'); });
+      document.getElementById('sendMsgNow')?.addEventListener('click', ()=>{
+        const text = (document.getElementById('msgText')||{}).value || '';
+        // For now, just close the modal. Hook to Firebase later.
+        msgModalEl?.classList.remove('visible');
+        openConfirmModal(currentLang==='ar' ? 'تم حفظ الرسالة مبدئيًا. سيتم الإرسال لاحقًا.' : 'Message saved as draft. Will send later.', ()=>{});
+      });
+      document.getElementById('deleteWorkerBtn')?.addEventListener('click', () => {
+        const msg = isRTL ? 'سيتم حذف هذا العامل نهائياً من النظام. هل أنت متأكد؟' : 'This worker will be permanently deleted. Are you sure?';
+        openConfirmModal(msg, () => {
+          const STORAGE_KEY = 'managerWorkers';
+          const arr = (function(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); } catch { return []; } })();
+          const next = arr.filter(x=>x.id!==wid);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          renderView('workers');
+        });
+      });
+      // Edit modal handlers
+      const editModalEl = document.getElementById('editWorkerModal');
+      document.getElementById('editWorkerBtnHeader')?.addEventListener('click', ()=> editModalEl?.classList.add('visible'));
+      editModalEl?.addEventListener('click', (e)=>{ if (e.target.closest('[data-action="close-edit-worker"]')) editModalEl.classList.remove('visible'); });
+      document.getElementById('saveEditWorker')?.addEventListener('click', ()=>{
+        const firstName = (document.getElementById('eFirstName')||{}).value || '';
+        const lastName = (document.getElementById('eLastName')||{}).value || '';
+        const phone = (document.getElementById('ePhone')||{}).value || '';
+        const department = (document.getElementById('eDepartment')||{}).value || '';
+        const status = (document.getElementById('eStatus')||{}).value || 'statusActive';
+        const code = (document.getElementById('eCode')||{}).value || '';
+        const arr = loadAllWorkers();
+        const idx = arr.findIndex(x=>x.id===wid);
+        if (idx>-1) {
+          const previousStatus = arr[idx].status || 'statusActive';
+          arr[idx] = { ...arr[idx], firstName, lastName, phone, department, status, code };
+          saveAllWorkers(arr);
+          if (status === 'statusAbsent' && previousStatus !== 'statusAbsent') {
+            recordAbsenceEvent(wid);
+          }
+        }
+        editModalEl?.classList.remove('visible');
+        renderView('worker_detail:'+wid);
+      });
+      // Photo update (optional): store as base64 in worker record
+      const photoBtn = document.getElementById('updatePhotoBtn');
+      const photoInput = document.getElementById('wPhotoInput');
+      photoBtn?.addEventListener('click', ()=> photoInput?.click());
+      photoInput?.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          // First try: 256px, 0.75 quality
+          let dataUrl = await compressImageFile(file, 256, 0.75);
+          const arr = (function(){ try { return JSON.parse(localStorage.getItem('managerWorkers')||'[]'); } catch { return []; } })();
+          const idx = arr.findIndex(x=>x.id===wid);
+          if (idx>-1) {
+            arr[idx].photo = dataUrl;
+            try {
+              localStorage.setItem('managerWorkers', JSON.stringify(arr));
+            } catch(err) {
+              // Fallback: further compress to fit quota
+              dataUrl = await compressImageFile(file, 160, 0.6);
+              arr[idx].photo = dataUrl;
+              try {
+                localStorage.setItem('managerWorkers', JSON.stringify(arr));
+              } catch(err2) {
+                openConfirmModal((currentLang==='ar'? 'الحجم كبير: لم يتم حفظ الصورة. حاول صورة أصغر.' : 'Image too large: could not save. Try a smaller image.'), ()=>{});
+                return;
+              }
+            }
+            renderView('worker_detail:'+wid);
+          }
+        } catch (err) {
+          openConfirmModal((currentLang==='ar'? 'فشل تحميل الصورة.' : 'Failed to load image.'), ()=>{});
+        }
+      });
+    }
+    // Render requests list for manager inbox using IndexedDB (fallback to localStorage)
+    if (viewName === 'requests_inbox') {
+      const STORAGE_KEY = 'workerRequests';
+      const idbOpen = () => new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        const req = indexedDB.open('nedjmaDB', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('requests')) db.createObjectStore('requests', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+      const idbGetAll = (db) => new Promise((resolve)=>{
+        if (!db) return resolve([]);
+        const tx = db.transaction('requests','readonly');
+        const store = tx.objectStore('requests');
+        const g = store.getAll();
+        g.onsuccess = () => resolve(g.result||[]);
+        g.onerror = () => resolve([]);
+      });
+      const idbDelete = (db, id) => new Promise((resolve)=>{
+        if (!db) return resolve(false);
+        const tx = db.transaction('requests','readwrite');
+        tx.objectStore('requests').delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+      const lsLoad = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } };
+      const lsSave = (arr) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch(_){} };
+
+      const renderInbox = async () => {
+        const list = document.getElementById('requestsInboxList');
+        if (!list) return;
+        const db = await idbOpen();
+        const items = db ? await idbGetAll(db) : lsLoad();
+        if (!items.length) {
+          list.innerHTML = `<div style="text-align:center; padding:32px; color: var(--muted);" data-lang-key="noWorkerRequestsYet">${translations[currentLang].noWorkerRequestsYet}</div>`;
+          return;
+        }
+        // Filters UI
+        const isRTL = currentLang === 'ar';
+        const filterUI = `
+          <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; ${isRTL?'flex-direction:row-reverse;':''}">
+            <select id="filterType" style="padding:8px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);">
+              <option value="all">${isRTL?'الكل':'All'}</option>
+              <option value="typeAbsence">${translations[currentLang].typeAbsence}</option>
+              <option value="typeVacation">${translations[currentLang].typeVacation}</option>
+              <option value="typeComplaint">${translations[currentLang].typeComplaint}</option>
+              <option value="typeNote">${translations[currentLang].typeNote}</option>
+            </select>
+            <input id="dateFrom" type="date" style="padding:8px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);"/>
+            <input id="dateTo" type="date" style="padding:8px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--card); color:var(--text-primary);"/>
+            <button id="applyFilterBtn" class="btn ghost">${isRTL?'تصفية':'Filter'}</button>
+          </div>`;
+
+        const renderList = (arr) => {
+          list.innerHTML = filterUI + arr.map(item => `
+          <div class="card" style="margin-bottom:12px; text-align:${(currentLang==='ar')?'right':'left'}; align-items:flex-start; gap:6px;">
+            <div style=\"display:flex; width:100%; justify-content:space-between; align-items:center;\">
+              <div style=\"font-weight:800;\">${translations[currentLang][item.typeKey]}</div>
+              <button class=\"btn ghost\" data-action=\"delete-request\" data-id=\"${item.id}\" title=\"Delete\"><i class=\"fas fa-trash\"></i></button>
+            </div>
+            <div style=\"font-size:13px; color:var(--muted);\">${translations[currentLang].requestDate}: ${item.requestDate || ''}</div>
+            ${item.absenceDate ? `<div style=\\\"font-size:13px; color:var(--muted);\\\">${translations[currentLang].absenceDate}: ${item.absenceDate}</div>` : ''}
+            ${item.vacStart || item.vacEnd ? `<div style=\\\"font-size:13px; color:var(--muted);\\\">${translations[currentLang].vacationStart}: ${item.vacStart || ''} — ${translations[currentLang].vacationEnd}: ${item.vacEnd || ''}</div>` : ''}
+            ${item.notes ? `<div style=\\\"font-size:13px; color:var(--muted); margin-top:6px;\\\">${item.notes}</div>` : ''}
+          </div>`).join('');
+        };
+        renderList(items);
+
+        const applyFilter = () => {
+          const type = (document.getElementById('filterType')||{}).value || 'all';
+          const from = (document.getElementById('dateFrom')||{}).value || '';
+          const to = (document.getElementById('dateTo')||{}).value || '';
+          const filtered = items.filter(it => {
+            const typeOk = type==='all' ? true : it.typeKey===type;
+            const d = (it.requestDate||'');
+            const afterFrom = from ? d >= from : true;
+            const beforeTo = to ? d <= to : true;
+            return typeOk && afterFrom && beforeTo;
+          });
+          renderList(filtered);
+        };
+        document.getElementById('applyFilterBtn')?.addEventListener('click', applyFilter);
+      };
+      renderInbox();
+      document.addEventListener('click', async (e) => {
+        const delBtn = e.target.closest && e.target.closest('[data-action="delete-request"]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-id');
+          if (confirm(currentLang==='ar' ? 'هل تريد حذف هذا الطلب؟' : 'Delete this request?')) {
+            const db = await idbOpen();
+            if (db) await idbDelete(db, id); else { const arr = lsLoad().filter(it=>it.id!==id); lsSave(arr); }
+            renderInbox();
+          }
+        }
+      });
+    }
+    // Status overview interactions (open/close modals)
+    if (viewName === 'status_overview') {
+      const container = document.getElementById('mainContent');
+      container?.addEventListener('click', function statusOverviewHandler(e) {
+        const openBtn = e.target.closest && e.target.closest('[data-action="open-status-modal"]');
+        const closeBtn = e.target.closest && e.target.closest('[data-action="close-status-modal"]');
+        if (openBtn) {
+          const cat = openBtn.getAttribute('data-cat');
+          const modal = document.getElementById('statusModal_'+cat);
+          modal && modal.classList.add('visible');
+        } else if (closeBtn) {
+          const cat = closeBtn.getAttribute('data-cat');
+          const modal = document.getElementById('statusModal_'+cat);
+          modal && modal.classList.remove('visible');
+        }
+      });
+      // Search handlers per category
+      ['statusActive','statusAbsent','statusOnVacation'].forEach(cat => {
+        const input = document.getElementById('statusSearch_'+cat);
+        if (input) {
+          input.addEventListener('input', () => {
+            const q = (input.value||'').toLowerCase().trim();
+            document.querySelectorAll('.status-item-'+cat).forEach(el => {
+              const name = (el.getAttribute('data-name')||'');
+              const dept = (el.getAttribute('data-dept')||'');
+              const show = !q || name.includes(q) || dept.includes(q);
+              el.style.display = show ? 'flex' : 'none';
+            });
+          });
+        }
+      });
+    }
+  }
+});
+</script>
+
+</body>
+</html>
